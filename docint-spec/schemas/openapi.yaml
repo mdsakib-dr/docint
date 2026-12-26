@@ -1,0 +1,655 @@
+openapi: 3.1.0
+info:
+  title: Document Intelligence API
+  version: 1.0.0
+  description: >
+    Upload business documents, track background processing, read extracted and validated
+    invoices, correct values, search, reprocess failures and reconcile record sets.
+servers:
+  - url: http://localhost:8000/api/v1
+tags:
+  - {name: documents}
+  - {name: invoices}
+  - {name: search}
+  - {name: reconciliation}
+  - {name: system}
+security:
+  - {}                # no auth by default
+  - ApiKey: []        # optional X-API-Key
+
+paths:
+  /documents:
+    post:
+      tags: [documents]
+      summary: Upload one or more files (queues background processing)
+      operationId: uploadDocuments
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files:
+                  type: array
+                  items: {type: string, format: binary}
+                allow_duplicate_file: {type: boolean, default: false}
+      responses:
+        '202':
+          description: Per-file outcome. HTTP 202 even when some files were rejected; inspect each item.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UploadResponse'}
+        '413': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+    get:
+      tags: [documents]
+      summary: List documents
+      operationId: listDocuments
+      parameters:
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/DocumentStatus'}}
+        - {name: kind, in: query, schema: {$ref: '#/components/schemas/FileKind'}}
+        - {name: batch_id, in: query, schema: {type: string, format: uuid}}
+        - {name: uploaded_from, in: query, schema: {type: string, format: date-time}}
+        - {name: uploaded_to, in: query, schema: {type: string, format: date-time}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200':
+          description: Page of documents
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DocumentList'}
+
+  /documents/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      tags: [documents]
+      summary: Document metadata
+      operationId: getDocument
+      responses:
+        '200':
+          description: Document
+          content: {application/json: {schema: {$ref: '#/components/schemas/Document'}}}
+        '404': {$ref: '#/components/responses/Error'}
+    delete:
+      tags: [documents]
+      summary: Delete a document and everything derived from it
+      operationId: deleteDocument
+      parameters:
+        - {name: confirm, in: query, required: true, schema: {type: boolean}}
+      responses:
+        '204': {description: Deleted}
+        '400': {$ref: '#/components/responses/Error'}
+
+  /documents/{id}/status:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      tags: [documents]
+      summary: Lightweight progress for polling
+      operationId: getDocumentStatus
+      responses:
+        '200':
+          description: Status
+          content: {application/json: {schema: {$ref: '#/components/schemas/DocumentStatusInfo'}}}
+
+  /documents/{id}/result:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      tags: [documents]
+      summary: Extracted invoices with validation findings
+      operationId: getDocumentResult
+      responses:
+        '200':
+          description: Result
+          content: {application/json: {schema: {$ref: '#/components/schemas/DocumentResult'}}}
+        '409':
+          description: Not finished yet (status is queued/processing)
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+
+  /documents/{id}/pages:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      tags: [documents]
+      summary: Extracted text per page (without page images)
+      operationId: listPages
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, default: 50, maximum: 200}}
+        - {name: offset, in: query, schema: {type: integer, default: 0}}
+      responses:
+        '200':
+          description: Pages
+          content: {application/json: {schema: {$ref: '#/components/schemas/PageList'}}}
+
+  /documents/{id}/pages/{page_no}/image:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {name: page_no, in: path, required: true, schema: {type: integer, minimum: 1}}
+    get:
+      tags: [documents]
+      summary: Rendered PNG of a page, for the review viewer
+      operationId: getPageImage
+      parameters:
+        - {name: width, in: query, schema: {type: integer, default: 1000, maximum: 2000}}
+      responses:
+        '200': {description: PNG, content: {image/png: {schema: {type: string, format: binary}}}}
+        '404': {$ref: '#/components/responses/Error'}
+
+  /documents/{id}/history:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      tags: [documents]
+      summary: Processing timeline (stage attempts)
+      operationId: getHistory
+      responses:
+        '200':
+          description: History
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/HistoryEntry'}
+
+  /documents/{id}/reprocess:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    post:
+      tags: [documents]
+      summary: Re-run processing for a failed document (or force for any)
+      operationId: reprocessDocument
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                from_stage:
+                  type: string
+                  enum: [extract_text, segment, extract, validate]
+                  description: Default is the stage that failed, else extract_text.
+                force:
+                  type: boolean
+                  default: false
+                  description: Required when the document is not failed; supersedes existing invoices.
+      responses:
+        '202':
+          description: Re-queued
+          content: {application/json: {schema: {$ref: '#/components/schemas/DocumentStatusInfo'}}}
+        '409': {$ref: '#/components/responses/Error'}
+
+  /invoices/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      tags: [invoices]
+      summary: One invoice with findings and provenance
+      operationId: getInvoice
+      responses:
+        '200':
+          description: Invoice
+          headers:
+            ETag: {schema: {type: string}, description: Current version number}
+          content: {application/json: {schema: {$ref: '#/components/schemas/Invoice'}}}
+    patch:
+      tags: [invoices]
+      summary: Correct values (audited, re-validates synchronously)
+      operationId: correctInvoice
+      parameters:
+        - {name: If-Match, in: header, required: true, schema: {type: string}, description: Version number from the last read}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/InvoicePatch'}}}
+      responses:
+        '200':
+          description: Updated invoice including fresh validation findings
+          content: {application/json: {schema: {$ref: '#/components/schemas/Invoice'}}}
+        '409': {$ref: '#/components/responses/Error'}
+        '412': {description: Version conflict - someone else edited, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+        '422': {$ref: '#/components/responses/Error'}
+
+  /invoices/{id}/approve:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    post:
+      tags: [invoices]
+      summary: Mark an invoice reviewed and acceptable
+      operationId: approveInvoice
+      responses:
+        '200': {description: Approved, content: {application/json: {schema: {$ref: '#/components/schemas/Invoice'}}}}
+        '409':
+          description: Blocked by unacknowledged error-level findings
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+
+  /invoices/{id}/findings/{finding_id}/acknowledge:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {name: finding_id, in: path, required: true, schema: {type: integer}}
+    post:
+      tags: [invoices]
+      summary: Acknowledge a warning with a note (errors cannot be acknowledged)
+      operationId: acknowledgeFinding
+      requestBody:
+        content: {application/json: {schema: {type: object, properties: {note: {type: string}}}}}
+      responses:
+        '200': {description: Acknowledged, content: {application/json: {schema: {$ref: '#/components/schemas/Finding'}}}}
+        '409': {$ref: '#/components/responses/Error'}
+
+  /invoices/{id}/corrections:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      tags: [invoices]
+      summary: Audit trail of manual corrections
+      operationId: listCorrections
+      responses:
+        '200':
+          description: Corrections, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Correction'}
+
+  /search:
+    get:
+      tags: [search]
+      summary: Keyword, semantic or hybrid search with structured filters
+      operationId: search
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 500}}
+        - {name: mode, in: query, schema: {type: string, enum: [keyword, semantic, hybrid], default: hybrid}}
+        - {name: supplier, in: query, schema: {type: string}}
+        - {name: customer, in: query, schema: {type: string}}
+        - {name: invoice_number, in: query, schema: {type: string}}
+        - {name: date_from, in: query, schema: {type: string, format: date}}
+        - {name: date_to, in: query, schema: {type: string, format: date}}
+        - {name: min_total, in: query, schema: {type: string, pattern: '^-?[0-9]+(\.[0-9]+)?$'}}
+        - {name: max_total, in: query, schema: {type: string, pattern: '^-?[0-9]+(\.[0-9]+)?$'}}
+        - {name: currency, in: query, schema: {type: string, minLength: 3, maxLength: 3}}
+        - {name: review_status, in: query, schema: {$ref: '#/components/schemas/ReviewStatus'}}
+        - {name: document_status, in: query, schema: {$ref: '#/components/schemas/DocumentStatus'}}
+        - {name: limit, in: query, schema: {type: integer, default: 20, maximum: 100}}
+        - {name: offset, in: query, schema: {type: integer, default: 0}}
+      responses:
+        '200':
+          description: Ranked hits
+          content: {application/json: {schema: {$ref: '#/components/schemas/SearchResponse'}}}
+
+  /reconciliations:
+    post:
+      tags: [reconciliation]
+      summary: Compare two sets of invoices (PDF-PDF or PDF-Excel)
+      operationId: createReconciliation
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ReconciliationRequest'}}}
+      responses:
+        '202': {description: Queued, content: {application/json: {schema: {$ref: '#/components/schemas/ReconciliationRun'}}}}
+    get:
+      tags: [reconciliation]
+      summary: List runs
+      operationId: listReconciliations
+      responses:
+        '200':
+          description: Runs
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/ReconciliationRun'}
+
+  /reconciliations/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      tags: [reconciliation]
+      summary: Run with summary and paged items
+      operationId: getReconciliation
+      parameters:
+        - {name: match_status, in: query, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, default: 100}}
+        - {name: offset, in: query, schema: {type: integer, default: 0}}
+      responses:
+        '200':
+          description: Run
+          content: {application/json: {schema: {$ref: '#/components/schemas/ReconciliationDetail'}}}
+
+  /stats:
+    get:
+      tags: [system]
+      summary: Counts for the dashboard header
+      operationId: getStats
+      responses:
+        '200':
+          description: Counts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  documents_by_status: {type: object, additionalProperties: {type: integer}}
+                  invoices_needing_review: {type: integer}
+                  median_processing_seconds: {type: [number, 'null']}
+
+  /health:
+    get:
+      tags: [system]
+      summary: Process is up
+      operationId: health
+      responses:
+        '200': {description: OK}
+  /health/ready:
+    get:
+      tags: [system]
+      summary: Database and Redis reachable
+      operationId: ready
+      responses:
+        '200': {description: Ready}
+        '503': {description: Not ready}
+
+components:
+  securitySchemes:
+    ApiKey: {type: apiKey, in: header, name: X-API-Key}
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+
+  responses:
+    Error:
+      description: Error
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: {type: string, description: 'Stable machine code, e.g. VERSION_CONFLICT, NOT_FINISHED, FILE_TOO_LARGE'}
+            message: {type: string}
+            details: {type: object, additionalProperties: true}
+
+    DocumentStatus:
+      type: string
+      enum: [uploaded, queued, processing, processed, needs_review, failed, reviewed]
+    FileKind:
+      type: string
+      enum: [pdf, image, spreadsheet, csv, unknown]
+    ReviewStatus:
+      type: string
+      enum: [ok, needs_review, corrected, approved]
+    Severity:
+      type: string
+      enum: [info, warning, error]
+
+    UploadResponse:
+      type: object
+      required: [batch_id, items]
+      properties:
+        batch_id: {type: string, format: uuid}
+        items:
+          type: array
+          items:
+            type: object
+            required: [filename, outcome]
+            properties:
+              filename: {type: string}
+              outcome: {type: string, enum: [accepted, duplicate, rejected]}
+              document_id: {type: [string, 'null'], format: uuid}
+              duplicate_of: {type: [string, 'null'], format: uuid}
+              error: {anyOf: [{$ref: '#/components/schemas/Error'}, {type: 'null'}]}
+
+    Document:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        filename: {type: string}
+        kind: {$ref: '#/components/schemas/FileKind'}
+        mime_type: {type: [string, 'null']}
+        size_bytes: {type: integer}
+        sha256: {type: string}
+        status: {$ref: '#/components/schemas/DocumentStatus'}
+        page_count: {type: [integer, 'null']}
+        pages_done: {type: integer}
+        invoice_count: {type: integer}
+        needs_review_count: {type: integer}
+        error_code: {type: [string, 'null']}
+        error_message: {type: [string, 'null']}
+        attempts: {type: integer}
+        batch_id: {type: [string, 'null'], format: uuid}
+        uploaded_at: {type: string, format: date-time}
+        processed_at: {type: [string, 'null'], format: date-time}
+
+    DocumentList:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Document'}}
+        total: {type: integer}
+
+    DocumentStatusInfo:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        status: {$ref: '#/components/schemas/DocumentStatus'}
+        stage: {type: [string, 'null'], description: Current pipeline stage}
+        progress: {type: number, minimum: 0, maximum: 1, description: Estimate, not a promise}
+        pages_done: {type: integer}
+        page_count: {type: [integer, 'null']}
+        error_code: {type: [string, 'null']}
+        retryable: {type: [boolean, 'null']}
+        warnings: {type: array, items: {type: string}}
+
+    PageList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              page_no: {type: integer}
+              label: {type: [string, 'null']}
+              method: {type: string, enum: [text_layer, ocr, table, failed]}
+              ocr_confidence: {type: [number, 'null']}
+              text: {type: string}
+              warnings: {type: array, items: {type: string}}
+        total: {type: integer}
+
+    HistoryEntry:
+      type: object
+      properties:
+        attempt: {type: integer}
+        stage: {type: string}
+        status: {type: string, enum: [started, succeeded, failed, skipped]}
+        started_at: {type: string, format: date-time}
+        duration_ms: {type: [integer, 'null']}
+        error_code: {type: [string, 'null']}
+        detail: {type: object, additionalProperties: true}
+
+    FieldValue:
+      type: object
+      properties:
+        value: {type: [string, 'null']}
+        confidence: {type: number}
+        page: {type: [integer, 'null']}
+        evidence: {type: [string, 'null']}
+        evidence_ok: {type: [boolean, 'null']}
+        source: {type: string, enum: [llm, sheet_mapping, user]}
+        reason: {type: [string, 'null']}
+
+    LineItem:
+      type: object
+      properties:
+        position: {type: integer}
+        description: {type: [string, 'null']}
+        quantity: {type: [string, 'null']}
+        unit_price: {type: [string, 'null']}
+        amount: {type: [string, 'null']}
+        page_no: {type: [integer, 'null']}
+        evidence: {type: [string, 'null']}
+
+    Finding:
+      type: object
+      properties:
+        id: {type: integer}
+        rule: {type: string}
+        field: {type: [string, 'null']}
+        severity: {$ref: '#/components/schemas/Severity'}
+        message: {type: string}
+        context: {type: object, additionalProperties: true}
+        acknowledged_at: {type: [string, 'null'], format: date-time}
+        note: {type: [string, 'null']}
+
+    Invoice:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        document_id: {type: string, format: uuid}
+        document_type: {type: string}
+        page_start: {type: [integer, 'null']}
+        page_end: {type: [integer, 'null']}
+        source_kind: {type: string, enum: [document, spreadsheet_row]}
+        source_ref: {type: [object, 'null'], additionalProperties: true}
+        invoice_number: {type: [string, 'null']}
+        invoice_date: {type: [string, 'null'], format: date}
+        supplier_name: {type: [string, 'null']}
+        customer_name: {type: [string, 'null']}
+        subtotal: {type: [string, 'null']}
+        tax: {type: [string, 'null']}
+        total: {type: [string, 'null']}
+        currency: {type: [string, 'null']}
+        discount: {type: [string, 'null']}
+        shipping: {type: [string, 'null']}
+        fields: {type: object, additionalProperties: {$ref: '#/components/schemas/FieldValue'}}
+        line_items: {type: array, items: {$ref: '#/components/schemas/LineItem'}}
+        findings: {type: array, items: {$ref: '#/components/schemas/Finding'}}
+        review_status: {$ref: '#/components/schemas/ReviewStatus'}
+        min_confidence: {type: [number, 'null']}
+        version: {type: integer}
+        extraction_model: {type: [string, 'null']}
+        prompt_version: {type: [string, 'null']}
+
+    InvoicePatch:
+      type: object
+      description: >
+        Only provided keys change. Amounts are decimal strings. Setting a field to null is allowed
+        (explicitly "there is no such value"). line_items, when present, REPLACES all lines.
+      additionalProperties: false
+      properties:
+        invoice_number: {type: [string, 'null']}
+        invoice_date: {type: [string, 'null'], format: date}
+        supplier_name: {type: [string, 'null']}
+        customer_name: {type: [string, 'null']}
+        subtotal: {type: [string, 'null']}
+        tax: {type: [string, 'null']}
+        total: {type: [string, 'null']}
+        currency: {type: [string, 'null']}
+        discount: {type: [string, 'null']}
+        shipping: {type: [string, 'null']}
+        document_type: {type: string, enum: [invoice, credit_note, receipt, other]}
+        line_items:
+          type: array
+          items:
+            type: object
+            properties:
+              description: {type: [string, 'null']}
+              quantity: {type: [string, 'null']}
+              unit_price: {type: [string, 'null']}
+              amount: {type: [string, 'null']}
+        corrected_by: {type: string}
+
+    Correction:
+      type: object
+      properties:
+        id: {type: integer}
+        field: {type: string}
+        old_value: {type: [string, 'null']}
+        new_value: {type: [string, 'null']}
+        corrected_by: {type: string}
+        corrected_at: {type: string, format: date-time}
+
+    DocumentResult:
+      type: object
+      properties:
+        document: {$ref: '#/components/schemas/Document'}
+        invoices: {type: array, items: {$ref: '#/components/schemas/Invoice'}}
+        skipped_pages: {type: array, items: {type: integer}}
+        failed_pages: {type: array, items: {type: integer}}
+        warnings: {type: array, items: {type: string}}
+
+    SearchHit:
+      type: object
+      properties:
+        invoice_id: {type: [string, 'null'], format: uuid}
+        document_id: {type: string, format: uuid}
+        filename: {type: string}
+        page_no: {type: [integer, 'null']}
+        invoice_number: {type: [string, 'null']}
+        supplier_name: {type: [string, 'null']}
+        invoice_date: {type: [string, 'null'], format: date}
+        total: {type: [string, 'null']}
+        currency: {type: [string, 'null']}
+        review_status: {type: [string, 'null']}
+        score: {type: number}
+        matched_by: {type: array, items: {type: string, enum: [filter, fulltext, fuzzy, semantic]}}
+        snippet: {type: [string, 'null'], description: 'Text excerpt with <mark> around matched terms (HTML-escaped otherwise)'}
+
+    SearchResponse:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/SearchHit'}}
+        total: {type: integer}
+        mode: {type: string}
+
+    ReconciliationRequest:
+      type: object
+      required: [kind, left, right]
+      properties:
+        kind: {type: string, enum: [pdf_pdf, pdf_excel]}
+        left: {$ref: '#/components/schemas/ReconScope'}
+        right: {$ref: '#/components/schemas/ReconScope'}
+    ReconScope:
+      type: object
+      properties:
+        document_ids: {type: array, items: {type: string, format: uuid}}
+        invoice_ids: {type: array, items: {type: string, format: uuid}}
+
+    ReconciliationRun:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string}
+        status: {type: string, enum: [queued, running, done, failed]}
+        summary: {type: object, additionalProperties: true}
+        created_at: {type: string, format: date-time}
+        finished_at: {type: [string, 'null'], format: date-time}
+
+    ReconciliationDetail:
+      allOf:
+        - $ref: '#/components/schemas/ReconciliationRun'
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: {type: integer}
+                  left_invoice_id: {type: [string, 'null'], format: uuid}
+                  right_invoice_id: {type: [string, 'null'], format: uuid}
+                  match_status: {type: string, enum: [matched, mismatch, missing_in_right, missing_in_left, ambiguous]}
+                  match_method: {type: [string, 'null']}
+                  score: {type: [number, 'null']}
+                  diffs:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        field: {type: string}
+                        left: {type: [string, 'null']}
+                        right: {type: [string, 'null']}
+                        delta: {type: [string, 'null']}
+            total: {type: integer}

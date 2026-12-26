@@ -1,0 +1,28 @@
+{
+  "document_type": "invoice",
+  "invoices": [
+    {
+      "fields": {
+        "invoice_number": "INV-2024-0010",
+        "invoice_date": "2024-01-11",
+        "supplier_name": "Initech LLC",
+        "customer_name": "Wayne Enterprises",
+        "subtotal": "302.00",
+        "tax": "30.20",
+        "total": "332.20",
+        "currency": "JPY",
+        "discount": null,
+        "shipping": null
+      },
+      "line_items": [
+        {
+          "description": "Consulting hour",
+          "quantity": "4",
+          "unit_price": "75.50",
+          "amount": "302.00"
+        }
+      ]
+    }
+  ],
+  "expected_invoices": 1
+}

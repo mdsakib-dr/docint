@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="520" viewBox="0 0 980 520" font-family="Helvetica, Arial, sans-serif">
+  <rect width="980" height="520" fill="#f8fafc"/>
+  <text x="490" y="30" text-anchor="middle" font-size="20" font-weight="bold" fill="#0f172a">Database schema (simplified)</text>
+  <g font-size="12">
+    <g fill="#ffffff" stroke="#334155">
+      <rect x="30" y="60" width="220" height="150" rx="6"/>
+      <rect x="300" y="60" width="220" height="150" rx="6"/>
+      <rect x="570" y="60" width="370" height="150" rx="6"/>
+      <rect x="30" y="270" width="220" height="150" rx="6"/>
+      <rect x="300" y="270" width="220" height="150" rx="6"/>
+      <rect x="570" y="270" width="170" height="150" rx="6"/>
+      <rect x="790" y="270" width="150" height="150" rx="6"/>
+      <rect x="30" y="450" width="220" height="50" rx="6"/>
+      <rect x="300" y="450" width="220" height="50" rx="6"/>
+      <rect x="570" y="450" width="170" height="50" rx="6"/>
+    </g>
+    <g fill="#0f172a">
+      <text x="45" y="82" font-weight="bold">documents</text>
+      <text x="45" y="102">id (uuid) PK</text><text x="45" y="120">sha256, kind, status</text>
+      <text x="45" y="138">page_count, pages_done</text><text x="45" y="156">error_code, attempts</text><text x="45" y="174">batch_id</text>
+      <text x="315" y="82" font-weight="bold">document_pages</text>
+      <text x="315" y="102">id PK, document_id FK</text><text x="315" y="120">page_no (unique per doc)</text>
+      <text x="315" y="138">text, method, ocr_confidence</text><text x="315" y="156">table_json, warnings</text><text x="315" y="174">text_tsv (generated)</text>
+      <text x="585" y="82" font-weight="bold">invoices</text>
+      <text x="585" y="102">id PK, document_id FK</text><text x="585" y="120">invoice_number, invoice_date</text>
+      <text x="585" y="138">supplier, customer, subtotal, tax, total</text>
+      <text x="585" y="156">currency, discount, shipping</text>
+      <text x="585" y="174">fields JSONB, review_status, version</text>
+      <text x="585" y="192">norm_supplier, norm_number, min_confidence</text>
+      <text x="585" y="210">superseded_at, extraction_model, prompt_version</text>
+      <text x="45" y="292" font-weight="bold">line_items</text>
+      <text x="45" y="312">id PK, invoice_id FK</text><text x="45" y="330">position, description</text>
+      <text x="45" y="348">quantity, unit_price, amount</text><text x="45" y="366">tax_rate, page_no, evidence</text>
+      <text x="315" y="292" font-weight="bold">validation_errors</text>
+      <text x="315" y="312">id PK, invoice_id FK</text><text x="315" y="330">rule, field, severity</text>
+      <text x="315" y="348">message, context JSONB</text><text x="315" y="366">acknowledged_at/by, note</text>
+      <text x="585" y="292" font-weight="bold">corrections</text>
+      <text x="585" y="312">id PK, invoice_id FK</text><text x="585" y="330">field, old_value</text>
+      <text x="585" y="348">new_value, corrected_by</text><text x="585" y="366">corrected_at</text>
+      <text x="805" y="292" font-weight="bold">embeddings</text>
+      <text x="805" y="312">id PK, document_id FK</text><text x="805" y="330">invoice_id FK, page_no</text>
+      <text x="805" y="348">chunk_text</text><text x="805" y="366">embedding vector(384)</text>
+      <text x="45" y="472" font-weight="bold">processing_history</text><text x="45" y="490">stage, status, duration_ms, error_code</text>
+      <text x="315" y="472" font-weight="bold">llm_calls</text><text x="315" y="490">model, tokens, latency, outcome</text>
+      <text x="585" y="472" font-weight="bold">reconciliation_runs</text><text x="585" y="490">kind, status, summary</text>
+    </g>
+  </g>
+</svg>

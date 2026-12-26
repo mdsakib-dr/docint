@@ -1,0 +1,14 @@
+Document Intelligence — test results
+Generated: 2026-11-15T13:43:39Z
+Environment: Docker image docint-api (Python 3.11, pinned requirements.txt)
+Command: DATABASE_URL=<postgres test db> TASK_ALWAYS_EAGER=true LLM_PROVIDER=heuristic pytest -q
+
+........................................................................ [ 65%]
+......................................                                   [100%]
+110 passed in 24.06s
+
+Frontend (run from frontend/):
+  npm test        -> 18 passed (Vitest + Testing Library, 4 files)
+  npm run lint    -> no warnings or errors
+  npm run build   -> production build succeeds
+  npx playwright test -> 1 passed (upload -> review -> correct -> search, live stack)

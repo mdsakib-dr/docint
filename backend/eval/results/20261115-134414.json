@@ -1,0 +1,509 @@
+{
+  "metadata": {
+    "git_commit": "uncommitted",
+    "model": "heuristic-v1",
+    "prompt_version": "extract_v1.md",
+    "embedding_model": "hashing-ngram-v1",
+    "split": "test",
+    "dataset_size": 11,
+    "dataset_checksum": "16bebb674926043e",
+    "cpu_count": 8,
+    "concurrency": 2,
+    "review_confidence": 0.75,
+    "escalate_below": 0.6,
+    "date": "2026-11-15T13:44:14"
+  },
+  "metrics": {
+    "invoices": 15,
+    "overall_accuracy": {
+      "correct": 107,
+      "total": 120,
+      "accuracy": 0.8917,
+      "ci95_low": 0.8234,
+      "ci95_high": 0.9356
+    },
+    "per_field": {
+      "customer_name": {
+        "correct": 10,
+        "total": 15,
+        "accuracy": 0.6667,
+        "ci95": [
+          0.4171,
+          0.8482
+        ]
+      },
+      "supplier_name": {
+        "correct": 15,
+        "total": 15,
+        "accuracy": 1.0,
+        "ci95": [
+          0.7961,
+          1.0
+        ]
+      },
+      "invoice_date": {
+        "correct": 15,
+        "total": 15,
+        "accuracy": 1.0,
+        "ci95": [
+          0.7961,
+          1.0
+        ]
+      },
+      "invoice_number": {
+        "correct": 15,
+        "total": 15,
+        "accuracy": 1.0,
+        "ci95": [
+          0.7961,
+          1.0
+        ]
+      },
+      "total": {
+        "correct": 12,
+        "total": 15,
+        "accuracy": 0.8,
+        "ci95": [
+          0.5481,
+          0.9295
+        ]
+      },
+      "tax": {
+        "correct": 12,
+        "total": 15,
+        "accuracy": 0.8,
+        "ci95": [
+          0.5481,
+          0.9295
+        ]
+      },
+      "subtotal": {
+        "correct": 13,
+        "total": 15,
+        "accuracy": 0.8667,
+        "ci95": [
+          0.6212,
+          0.9626
+        ]
+      },
+      "currency": {
+        "correct": 15,
+        "total": 15,
+        "accuracy": 1.0,
+        "ci95": [
+          0.7961,
+          1.0
+        ]
+      }
+    },
+    "fuzzy_name_accuracy": 0.8333,
+    "hallucination": {
+      "count": 0,
+      "null_truth_fields": 30,
+      "rate": 0.0
+    },
+    "abstention": {
+      "count": 11,
+      "nonnull_truth_fields": 120,
+      "rate": 0.0917
+    },
+    "document_exact_match": {
+      "count": 12,
+      "total": 15,
+      "rate": 0.8
+    },
+    "line_items": {
+      "tp": 13,
+      "fp": 2,
+      "fn": 17,
+      "precision": 0.8667,
+      "recall": 0.4333,
+      "f1": 0.5778
+    },
+    "review_flag": {
+      "positives": 8,
+      "flagged_positives": 8,
+      "flagged": 8,
+      "recall": 1.0,
+      "precision": 1.0,
+      "review_rate": 0.5333
+    },
+    "calibration": {
+      ">=0.9": {
+        "correct": 82,
+        "total": 84,
+        "accuracy": 0.9762
+      },
+      "0.75-0.9": {
+        "correct": 25,
+        "total": 25,
+        "accuracy": 1.0
+      }
+    },
+    "latency_seconds": {
+      "count": 11,
+      "p50": 0.009,
+      "p95": 1.645,
+      "max": 1.645
+    },
+    "failures": [
+      {
+        "document_id": "doc_0000_scan",
+        "predicted": {
+          "invoice_number": "INV-2024-0007",
+          "invoice_date": "2024-01-08",
+          "supplier_name": "Initech LLC",
+          "customer_name": "Contoso Ltd",
+          "subtotal": null,
+          "tax": null,
+          "total": null,
+          "currency": "GBP",
+          "discount": null,
+          "shipping": null
+        },
+        "expected": {
+          "invoice_number": "INV-2024-0007",
+          "invoice_date": "2024-01-08",
+          "supplier_name": "Initech LLC",
+          "customer_name": "Contoso Ltd",
+          "subtotal": "499.99",
+          "tax": "50.00",
+          "total": "549.99",
+          "currency": "GBP",
+          "discount": null,
+          "shipping": null
+        },
+        "findings": [
+          "MISSING_TOTAL",
+          "MISSING_SUBTOTAL",
+          "MISSING_TAX",
+          "NO_LINE_ITEMS"
+        ]
+      },
+      {
+        "document_id": "doc_0003",
+        "predicted": {
+          "invoice_number": "INV-2024-0010",
+          "invoice_date": "2024-01-11",
+          "supplier_name": "Initech LLC",
+          "customer_name": "Wayne Enterprises",
+          "subtotal": "302",
+          "tax": "30",
+          "total": "332",
+          "currency": "JPY",
+          "discount": null,
+          "shipping": null
+        },
+        "expected": {
+          "invoice_number": "INV-2024-0010",
+          "invoice_date": "2024-01-11",
+          "supplier_name": "Initech LLC",
+          "customer_name": "Wayne Enterprises",
+          "subtotal": "302.00",
+          "tax": "30.20",
+          "total": "332.20",
+          "currency": "JPY",
+          "discount": null,
+          "shipping": null
+        },
+        "findings": [
+          "NO_LINE_ITEMS"
+        ]
+      },
+      {
+        "document_id": "doc_0004_scan",
+        "predicted": {
+          "invoice_number": "INV-2024-0011",
+          "invoice_date": "2024-01-12",
+          "supplier_name": "Initech LLC",
+          "customer_name": "Stark GmbH",
+          "subtotal": null,
+          "tax": null,
+          "total": null,
+          "currency": "CAD",
+          "discount": null,
+          "shipping": null
+        },
+        "expected": {
+          "invoice_number": "INV-2024-0011",
+          "invoice_date": "2024-01-12",
+          "supplier_name": "Initech LLC",
+          "customer_name": "Stark GmbH",
+          "subtotal": "1627.50",
+          "tax": "162.75",
+          "total": "1790.25",
+          "currency": "CAD",
+          "discount": null,
+          "shipping": null
+        },
+        "findings": [
+          "MISSING_TOTAL",
+          "MISSING_SUBTOTAL",
+          "MISSING_TAX"
+        ]
+      },
+      {
+        "document_id": "register",
+        "predicted": {
+          "invoice_number": "INV-2024-1007",
+          "invoice_date": "2024-04-17",
+          "supplier_name": "Umbrella SA",
+          "customer_name": null,
+          "subtotal": "1028.49",
+          "tax": "102.85",
+          "total": "1131.34",
+          "currency": "USD",
+          "discount": null,
+          "shipping": null
+        },
+        "expected": {
+          "invoice_number": "INV-2024-1007",
+          "invoice_date": "2024-04-17",
+          "supplier_name": "Umbrella SA",
+          "customer_name": "Fabrikam Inc",
+          "subtotal": "1028.49",
+          "tax": "102.85",
+          "total": "1131.34",
+          "currency": "USD",
+          "discount": null,
+          "shipping": null
+        },
+        "findings": [
+          "MISSING_CUSTOMER",
+          "NO_LINE_ITEMS"
+        ]
+      },
+      {
+        "document_id": "register",
+        "predicted": {
+          "invoice_number": "INV-2024-1008",
+          "invoice_date": "2024-04-18",
+          "supplier_name": "Initech LLC",
+          "customer_name": null,
+          "subtotal": "100.00",
+          "tax": "10.00",
+          "total": "110.00",
+          "currency": "JPY",
+          "discount": null,
+          "shipping": null
+        },
+        "expected": {
+          "invoice_number": "INV-2024-1008",
+          "invoice_date": "2024-04-18",
+          "supplier_name": "Initech LLC",
+          "customer_name": "Wonka Industries",
+          "subtotal": "100.00",
+          "tax": "10.00",
+          "total": "110.00",
+          "currency": "JPY",
+          "discount": null,
+          "shipping": null
+        },
+        "findings": [
+          "MISSING_CUSTOMER",
+          "NO_LINE_ITEMS"
+        ]
+      },
+      {
+        "document_id": "register",
+        "predicted": {
+          "invoice_number": "INV-2024-1009",
+          "invoice_date": "2024-04-19",
+          "supplier_name": "Acme Trading Ltd",
+          "customer_name": null,
+          "subtotal": "748.50",
+          "tax": "74.85",
+          "total": "823.35",
+          "currency": "EUR",
+          "discount": null,
+          "shipping": null
+        },
+        "expected": {
+          "invoice_number": "INV-2024-1009",
+          "invoice_date": "2024-04-19",
+          "supplier_name": "Acme Trading Ltd",
+          "customer_name": "Wayne Enterprises",
+          "subtotal": "748.50",
+          "tax": "74.85",
+          "total": "823.35",
+          "currency": "EUR",
+          "discount": null,
+          "shipping": null
+        },
+        "findings": [
+          "MISSING_CUSTOMER",
+          "NO_LINE_ITEMS"
+        ]
+      },
+      {
+        "document_id": "register",
+        "predicted": {
+          "invoice_number": "INV-2024-1010",
+          "invoice_date": "2024-04-20",
+          "supplier_name": "Globex Corporation",
+          "customer_name": null,
+          "subtotal": "1000.00",
+          "tax": "100.00",
+          "total": "1100.00",
+          "currency": "JPY",
+          "discount": null,
+          "shipping": null
+        },
+        "expected": {
+          "invoice_number": "INV-2024-1010",
+          "invoice_date": "2024-04-20",
+          "supplier_name": "Globex Corporation",
+          "customer_name": "Wayne Enterprises",
+          "subtotal": "1000.00",
+          "tax": "100.00",
+          "total": "1100.00",
+          "currency": "JPY",
+          "discount": null,
+          "shipping": null
+        },
+        "findings": [
+          "MISSING_CUSTOMER",
+          "NO_LINE_ITEMS"
+        ]
+      },
+      {
+        "document_id": "register",
+        "predicted": {
+          "invoice_number": "INV-2024-1011",
+          "invoice_date": "2024-04-21",
+          "supplier_name": "Initech LLC",
+          "customer_name": null,
+          "subtotal": "3325.47",
+          "tax": "332.55",
+          "total": "3658.02",
+          "currency": "GBP",
+          "discount": null,
+          "shipping": null
+        },
+        "expected": {
+          "invoice_number": "INV-2024-1011",
+          "invoice_date": "2024-04-21",
+          "supplier_name": "Initech LLC",
+          "customer_name": "Fabrikam Inc",
+          "subtotal": "3325.47",
+          "tax": "332.55",
+          "total": "3658.02",
+          "currency": "GBP",
+          "discount": null,
+          "shipping": null
+        },
+        "findings": [
+          "MISSING_CUSTOMER",
+          "NO_LINE_ITEMS"
+        ]
+      }
+    ]
+  },
+  "documents": {
+    "total": 11,
+    "successes": 11,
+    "failures": 0,
+    "success_rate": 1.0,
+    "failure_rate": 0.0,
+    "success_ci95": [
+      0.7412,
+      1.0
+    ],
+    "by_error_code": {},
+    "segmentation": {
+      "found": 15,
+      "expected": 15,
+      "accuracy": 1.0
+    }
+  },
+  "per_document": [
+    {
+      "id": "doc_0000",
+      "file": "doc_0000.pdf",
+      "error": null,
+      "invoices": 1,
+      "pages": 1,
+      "seconds": 0.084
+    },
+    {
+      "id": "doc_0000_scan",
+      "file": "doc_0000_scan.pdf",
+      "error": null,
+      "invoices": 1,
+      "pages": 1,
+      "seconds": 1.59
+    },
+    {
+      "id": "doc_0001",
+      "file": "doc_0001.pdf",
+      "error": null,
+      "invoices": 1,
+      "pages": 1,
+      "seconds": 0.008
+    },
+    {
+      "id": "doc_0002",
+      "file": "doc_0002.pdf",
+      "error": null,
+      "invoices": 1,
+      "pages": 1,
+      "seconds": 0.009
+    },
+    {
+      "id": "doc_0003",
+      "file": "doc_0003.pdf",
+      "error": null,
+      "invoices": 1,
+      "pages": 1,
+      "seconds": 0.009
+    },
+    {
+      "id": "doc_0004",
+      "file": "doc_0004.pdf",
+      "error": null,
+      "invoices": 1,
+      "pages": 1,
+      "seconds": 0.008
+    },
+    {
+      "id": "doc_0004_scan",
+      "file": "doc_0004_scan.pdf",
+      "error": null,
+      "invoices": 1,
+      "pages": 1,
+      "seconds": 1.645
+    },
+    {
+      "id": "doc_0005",
+      "file": "doc_0005.pdf",
+      "error": null,
+      "invoices": 1,
+      "pages": 1,
+      "seconds": 0.008
+    },
+    {
+      "id": "doc_0006",
+      "file": "doc_0006.pdf",
+      "error": null,
+      "invoices": 1,
+      "pages": 1,
+      "seconds": 0.008
+    },
+    {
+      "id": "doc_0007",
+      "file": "doc_0007.pdf",
+      "error": null,
+      "invoices": 1,
+      "pages": 1,
+      "seconds": 0.01
+    },
+    {
+      "id": "register",
+      "file": "register.csv",
+      "error": null,
+      "invoices": 5,
+      "pages": 1,
+      "seconds": 0.002
+    }
+  ]
+}

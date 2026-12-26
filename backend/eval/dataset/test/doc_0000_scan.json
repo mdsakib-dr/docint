@@ -1,0 +1,28 @@
+{
+  "document_type": "invoice",
+  "invoices": [
+    {
+      "fields": {
+        "invoice_number": "INV-2024-0007",
+        "invoice_date": "2024-01-08",
+        "supplier_name": "Initech LLC",
+        "customer_name": "Contoso Ltd",
+        "subtotal": "499.99",
+        "tax": "50.00",
+        "total": "549.99",
+        "currency": "GBP",
+        "discount": null,
+        "shipping": null
+      },
+      "line_items": [
+        {
+          "description": "License",
+          "quantity": "1",
+          "unit_price": "499.99",
+          "amount": "499.99"
+        }
+      ]
+    }
+  ],
+  "expected_invoices": 1
+}

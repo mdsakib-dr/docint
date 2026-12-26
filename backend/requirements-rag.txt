@@ -1,0 +1,4 @@
+# Optional framework adapters (backend/app/search/frameworks.py).
+# Install alongside requirements.txt when you need LlamaIndex / LangChain objects.
+llama-index-core>=0.11
+langchain-core>=0.3

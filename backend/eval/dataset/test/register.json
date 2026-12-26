@@ -1,0 +1,164 @@
+{
+  "document_type": "invoice",
+  "invoices": [
+    {
+      "fields": {
+        "invoice_number": "INV-2024-1007",
+        "invoice_date": "2024-04-17",
+        "supplier_name": "Umbrella SA",
+        "customer_name": "Fabrikam Inc",
+        "subtotal": "1028.49",
+        "tax": "102.85",
+        "total": "1131.34",
+        "currency": "USD",
+        "discount": null,
+        "shipping": null
+      },
+      "line_items": [
+        {
+          "description": "Consulting hour",
+          "quantity": "2",
+          "unit_price": "75.50",
+          "amount": "151.00"
+        },
+        {
+          "description": "License",
+          "quantity": "1",
+          "unit_price": "499.99",
+          "amount": "499.99"
+        },
+        {
+          "description": "Consulting hour",
+          "quantity": "5",
+          "unit_price": "75.50",
+          "amount": "377.50"
+        }
+      ]
+    },
+    {
+      "fields": {
+        "invoice_number": "INV-2024-1008",
+        "invoice_date": "2024-04-18",
+        "supplier_name": "Initech LLC",
+        "customer_name": "Wonka Industries",
+        "subtotal": "100.00",
+        "tax": "10.00",
+        "total": "110.00",
+        "currency": "JPY",
+        "discount": null,
+        "shipping": null
+      },
+      "line_items": [
+        {
+          "description": "Widget",
+          "quantity": "1",
+          "unit_price": "100",
+          "amount": "100.00"
+        }
+      ]
+    },
+    {
+      "fields": {
+        "invoice_number": "INV-2024-1009",
+        "invoice_date": "2024-04-19",
+        "supplier_name": "Acme Trading Ltd",
+        "customer_name": "Wayne Enterprises",
+        "subtotal": "748.50",
+        "tax": "74.85",
+        "total": "823.35",
+        "currency": "EUR",
+        "discount": null,
+        "shipping": null
+      },
+      "line_items": [
+        {
+          "description": "Consulting hour",
+          "quantity": "5",
+          "unit_price": "75.50",
+          "amount": "377.50"
+        },
+        {
+          "description": "Consulting hour",
+          "quantity": "2",
+          "unit_price": "75.50",
+          "amount": "151.00"
+        },
+        {
+          "description": "Cloud hosting",
+          "quantity": "1",
+          "unit_price": "20.00",
+          "amount": "20.00"
+        },
+        {
+          "description": "Widget",
+          "quantity": "2",
+          "unit_price": "100",
+          "amount": "200.00"
+        }
+      ]
+    },
+    {
+      "fields": {
+        "invoice_number": "INV-2024-1010",
+        "invoice_date": "2024-04-20",
+        "supplier_name": "Globex Corporation",
+        "customer_name": "Wayne Enterprises",
+        "subtotal": "1000.00",
+        "tax": "100.00",
+        "total": "1100.00",
+        "currency": "JPY",
+        "discount": null,
+        "shipping": null
+      },
+      "line_items": [
+        {
+          "description": "Support plan",
+          "quantity": "4",
+          "unit_price": "250.00",
+          "amount": "1000.00"
+        }
+      ]
+    },
+    {
+      "fields": {
+        "invoice_number": "INV-2024-1011",
+        "invoice_date": "2024-04-21",
+        "supplier_name": "Initech LLC",
+        "customer_name": "Fabrikam Inc",
+        "subtotal": "3325.47",
+        "tax": "332.55",
+        "total": "3658.02",
+        "currency": "GBP",
+        "discount": null,
+        "shipping": null
+      },
+      "line_items": [
+        {
+          "description": "Support plan",
+          "quantity": "4",
+          "unit_price": "250.00",
+          "amount": "1000.00"
+        },
+        {
+          "description": "License",
+          "quantity": "3",
+          "unit_price": "499.99",
+          "amount": "1499.97"
+        },
+        {
+          "description": "Consulting hour",
+          "quantity": "1",
+          "unit_price": "75.50",
+          "amount": "75.50"
+        },
+        {
+          "description": "Support plan",
+          "quantity": "3",
+          "unit_price": "250.00",
+          "amount": "750.00"
+        }
+      ]
+    }
+  ],
+  "expected_invoices": 5
+}
